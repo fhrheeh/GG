@@ -1069,6 +1069,12 @@ fn format_record(w: &World, r: &ChronicleRecord) -> String {
             r.y
         ),
         REC_WAR => format!("War: {} vs {}", faction_label(w, r.a), faction_label(w, r.b)),
+        REC_BORDER => format!(
+            "Border incident: {} vs {} (severity {})",
+            faction_label(w, r.a),
+            faction_label(w, r.b),
+            r.x
+        ),
         REC_PEACE => format!("Peace: {} - {}", faction_label(w, r.a), faction_label(w, r.b)),
         REC_PLAGUE_START => {
             if r.b != NONE_ID {
