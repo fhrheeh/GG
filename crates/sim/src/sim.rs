@@ -1095,7 +1095,7 @@ impl World {
                 // Contact breeds friction: each border pair cools relations,
                 // distant factions slowly warm up. (Previously inverted,
                 // which made wars unreachable.)
-                let drift = 6 - (b * 4).min(36) + jitter;
+                let drift = 4 - (b * 5).min(45) + jitter;
                 for (x, y) in [(f1, f2), (f2, f1)] {
                     let rel = &mut self.factions[x as usize].relations[y as usize];
                     *rel = (*rel + drift as i32).clamp(-1000, 1000);
@@ -1108,7 +1108,7 @@ impl World {
                     (p1 / p2).min(p2 / p1) > 0.35
                 };
                 let chance = (b * 70).min(600) as u32;
-                if !at_war && b >= 2 && rel < -600 && power_ok
+                if !at_war && b >= 2 && rel < -500 && power_ok
                     && roll_permille(self.seed, year as u64, f1 as u64 * 31 + f2 as u64, CH_WAR + 3, chance)
                 {
                     new_wars.push((f1, f2));
@@ -1382,6 +1382,14 @@ impl World {
                         continue;
                     }
                     if cell.biome == BIOME_OCEAN || cell.biome == BIOME_ALPINE {
+                        continue;
+                    }
+                    // Viability: enough fertility to feed a town, or coast
+                    // (fish), or a mining site worth the hunger.
+                    let viable = cell.fertility >= 350
+                        || self.is_coastal(idx)
+                        || (miners > 10 && cell.mineral >= 300);
+                    if !viable {
                         continue;
                     }
                     let mut score = cell.fertility as i64 + if self.is_coastal(idx) { 150 } else { 0 };

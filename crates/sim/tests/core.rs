@@ -220,13 +220,16 @@ fn diag_dynamics() {
         let towns_full = w.settlements.iter().filter(|s| s.active && w.population_of(s.id) >= s.capacity).count();
         let farmers: u32 = w.settlements.iter().map(|s| s.occ_counts[OCC_FARMER as usize]).sum();
         let wars: usize = w.factions.iter().map(|f| f.wars.len()).sum::<usize>() / 2;
+        let wars_ever = w.chronicle.iter().filter(|r| r.kind == REC_WAR).count();
+        let peace_ever = w.chronicle.iter().filter(|r| r.kind == REC_PEACE).count();
+        let min_rel = w.factions.iter().flat_map(|f| f.relations.iter()).copied().min().unwrap_or(0);
         let plague_towns = w.settlements.iter().filter(|s| s.active && y - 1 <= s.plague_until).count();
         let abandoned = w.settlements.iter().filter(|s| !s.active).count();
         let (m_sum, m_n) = w.settlements.iter().filter(|s| s.active).fold((0i64, 0i64), |(a, b), s| (a + s.morale as i64, b + 1));
         let avg_morale = if m_n > 0 { m_sum / m_n } else { -1 };
         println!(
-            "DIAG y={} pop={} towns={} aband={} wars={} plague={} morale={} cap_sum={} towns_full={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
-            y, pop, towns, abandoned, wars, plague_towns, avg_morale, cap_sum, towns_full, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
+            "DIAG y={} pop={} towns={} aband={} wars={} wars_ever={} peace={} min_rel={} plague={} morale={} cap_sum={} towns_full={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
+            y, pop, towns, abandoned, wars, wars_ever, peace_ever, min_rel, plague_towns, avg_morale, cap_sum, towns_full, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
         );
     };
     report(&w, 0);
