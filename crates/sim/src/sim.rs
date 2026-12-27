@@ -1065,21 +1065,35 @@ impl World {
         if n_f < 2 {
             return;
         }
-        // Border pressure per faction pair: settlements within 6 cells.
+        // Border length per faction pair from territory adjacency: how
+        // many cell edges touch between the two factions' lands. Real
+        // neighbours always have a border; this (not town distance) is
+        // what creates lasting friction.
         let mut border: Vec<Vec<i64>> = vec![vec![0; n_f]; n_f];
-        for i in 0..n_s {
-            let a = &self.settlements[i];
-            if !a.active {
-                continue;
-            }
-            for j in (i + 1)..n_s {
-                let b = &self.settlements[j];
-                if !b.active || a.faction == b.faction {
-                    continue;
-                }
-                if self.manhattan(a.cell, b.cell) <= 6 {
-                    border[a.faction as usize][b.faction as usize] += 1;
-                    border[b.faction as usize][a.faction as usize] += 1;
+        {
+            let w = self.width as usize;
+            let h = self.height as usize;
+            for y in 0..h {
+                for x in 0..w {
+                    let idx = y * w + x;
+                    let f = self.cells[idx].owner_faction;
+                    if f == NONE_ID || (f as usize) >= n_f {
+                        continue;
+                    }
+                    if x + 1 < w {
+                        let g = self.cells[idx + 1].owner_faction;
+                        if g != NONE_ID && g != f && (g as usize) < n_f {
+                            border[f as usize][g as usize] += 1;
+                            border[g as usize][f as usize] += 1;
+                        }
+                    }
+                    if y + 1 < h {
+                        let g = self.cells[idx + w].owner_faction;
+                        if g != NONE_ID && g != f && (g as usize) < n_f {
+                            border[f as usize][g as usize] += 1;
+                            border[g as usize][f as usize] += 1;
+                        }
+                    }
                 }
             }
         }
@@ -1088,17 +1102,24 @@ impl World {
         let mut new_wars: Vec<(u32, u32)> = Vec::new();
         for f1 in 0..n_f as u32 {
             for f2 in (f1 + 1)..n_f as u32 {
-                let b = border[f1 as usize][f2 as usize];
-                let jitter =
-                    (hash_at(self.seed, year as u64, f1 as u64 * 31 + f2 as u64, CH_WAR) % 21) as i64
-                        - 10;
-                // Contact breeds friction: each border pair cools relations,
-                // distant factions slowly warm up. (Previously inverted,
-                // which made wars unreachable.)
-                let drift = 4 - (b * 5).min(45) + jitter;
+                let blen = border[f1 as usize][f2 as usize];
+                let key = f1 as u64 * 31 + f2 as u64;
+                let jitter = (hash_at(self.seed, year as u64, key, CH_WAR) % 11) as i64 - 5;
+                // Long borders cool steadily; short borders mostly wander.
+                let drift = 3 - (blen / 4).min(24) + jitter;
+                // Border incidents: the sparks that eventually start wars.
+                let mut incident = 0i64;
+                if blen >= 6
+                    && roll_permille(self.seed, year as u64, key, CH_WAR + 23, (blen * 2).min(120) as u32)
+                {
+                    incident = 25 + (hash_at(self.seed, year as u64, key, CH_WAR + 29) % 40) as i64;
+                }
                 for (x, y) in [(f1, f2), (f2, f1)] {
                     let rel = &mut self.factions[x as usize].relations[y as usize];
-                    *rel = (*rel + drift as i32).clamp(-1000, 1000);
+                    *rel = (*rel + drift as i32 - incident as i32).clamp(-1000, 1000);
+                }
+                if incident > 0 {
+                    self.push_record(REC_BORDER, f1, f2, NONE_ID, incident, blen, NONE_ID);
                 }
                 let at_war = self.factions[f1 as usize].war_with(f2).is_some();
                 let rel = self.factions[f1 as usize].relation_to(f2);
@@ -1107,9 +1128,9 @@ impl World {
                     let p2 = self.factions[f2 as usize].power.max(1) as f64;
                     (p1 / p2).min(p2 / p1) > 0.35
                 };
-                let chance = (b * 70).min(600) as u32;
-                if !at_war && b >= 2 && rel < -500 && power_ok
-                    && roll_permille(self.seed, year as u64, f1 as u64 * 31 + f2 as u64, CH_WAR + 3, chance)
+                let chance = (blen * 8).min(500) as u32;
+                if !at_war && blen >= 6 && rel < -320 && power_ok
+                    && roll_permille(self.seed, year as u64, key, CH_WAR + 3, chance)
                 {
                     new_wars.push((f1, f2));
                 }
@@ -1474,7 +1495,7 @@ impl World {
 
         // Pick the founder group: young, willing adults first.
         let parent_pop = self.population_of(parent_sid);
-        let want = ((parent_pop / 4).clamp(12, 120)) as usize;
+        let want = ((parent_pop / 3).clamp(24, 140)) as usize;
         let mut candidates: Vec<(i64, u32)> = Vec::new(); // (score, person id)
         for p in &self.persons {
             if !p.alive || p.home != parent_sid || !p.is_adult(year) || p.leader_of == parent_sid {

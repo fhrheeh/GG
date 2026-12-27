@@ -635,6 +635,8 @@ pub const REC_ABANDONED: u8 = 15;
 pub const REC_COMMAND: u8 = 16;
 pub const REC_CLIMATE: u8 = 17;
 pub const REC_BATTLE: u8 = 18;
+/// Border incident between two factions (amount = severity).
+pub const REC_BORDER: u8 = 19;
 
 pub fn record_kind_name(kind: u8) -> &'static str {
     match kind {
