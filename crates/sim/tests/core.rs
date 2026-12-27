@@ -194,3 +194,50 @@ fn detailed_ticks_run_routines() {
     assert!(saw_sleep_or_eat);
     assert_eq!(w.tick, 24 * TICKS_PER_HOUR);
 }
+
+
+#[test]
+fn diag_dynamics() {
+    // TEMPORARY diagnostic (removed once dynamics are understood):
+    // prints per-year population/food/deaths and save-load divergence.
+    let mut w = small_world(99);
+    let report = |w: &World, y: i32| {
+        let pop = w.alive_count();
+        let towns = w.settlements.iter().filter(|s| s.active).count();
+        let mut fd_sum = 0i64;
+        let mut fd_n = 0i64;
+        let mut hungry_towns = 0;
+        for s in &w.settlements {
+            if !s.active { continue; }
+            let p = w.population_of(s.id).max(1) as i64;
+            fd_sum += s.food / p;
+            fd_n += 1;
+            if s.months_hungry > 0 { hungry_towns += 1; }
+        }
+        let deaths = w.persons.iter().filter(|p| p.death_year == y).count();
+        let births = w.persons.iter().filter(|p| p.birth_year == y).count();
+        let farmers: u32 = w.settlements.iter().map(|s| s.occ_counts[OCC_FARMER as usize]).sum();
+        println!(
+            "DIAG y={} pop={} towns={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
+            y, pop, towns, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
+        );
+    };
+    report(&w, 0);
+    for y in 1..=30 {
+        w.fast_forward_years(1);
+        if [1,2,3,4,5,7,10,15,20,25,30].contains(&y) { report(&w, y); }
+    }
+    // save/load divergence per year
+    let mut a = small_world(1234);
+    a.fast_forward_years(30);
+    let bytes = a.save_bytes();
+    let mut b = World::load_bytes(&bytes).expect("load");
+    println!("DIAG load-hash equal={}", a.world_hash() == b.world_hash());
+    for yy in 31..=45 {
+        a.fast_forward_years(1);
+        b.fast_forward_years(1);
+        println!("DIAG y={} straight={} loaded={} equal={} popA={} popB={} chronA={} chronB={}",
+            yy, a.world_hash(), b.world_hash(), a.world_hash()==b.world_hash(), a.alive_count(), b.alive_count(), a.chronicle.len(), b.chronicle.len());
+    }
+    panic!("diag-dump");
+}

@@ -434,7 +434,7 @@ pub fn generate(seed: u64, width: u32, height: u32, settlement_target: usize) ->
 
         // Founding population (individual records; aggregates mirror them).
         for _ in 0..pop {
-            let person = make_person(&mut rng, next_person_id, idx as u32, sid, (best_f % 4) as u8, 0, &world.cells);
+            let person = make_person(&mut rng, next_person_id, idx as u32, sid, (best_f % 4) as u8, i32::MIN, &world.cells);
             next_person_id += 1;
             world.persons.push(person);
         }
@@ -540,7 +540,7 @@ pub fn make_person(
     } else {
         56 + rng.next_range(20) as i32
     };
-    let by = if birth_year == 0 && age > 0 { -age } else { birth_year };
+    let by = if birth_year == i32::MIN { -age } else { birth_year };
     let biome = cells.get(cell as usize).map(|c| c.biome).unwrap_or(BIOME_PLAINS);
     let mut skills = [0u16; SKILL_COUNT];
     for s in skills.iter_mut() {

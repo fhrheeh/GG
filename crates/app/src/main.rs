@@ -15,12 +15,13 @@
 //!   500 food from capital to selected town
 //! * C — centre camera; H — help; F5 — save; F9 — load
 
+use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 use bevy::window::WindowResolution;
 use gg_sim::calendar::*;
+use gg_sim::model::Command as SimCommand;
 use gg_sim::model::*;
 use gg_sim::{generate, World};
-use std::collections::HashMap;
 
 const SAVE_PATH: &str = "save.gg";
 const TILE_HALF_W: f32 = 32.0;
@@ -198,12 +199,16 @@ fn cursor_world(cam: &Cam, cursor: Vec2, win: Vec2) -> Vec2 {
 fn main() {
     let world = generate(0xC0FF_EE42, 250, 250, 140);
     let capital = world.factions[world.player_faction as usize].capital;
+    let capital_cell = if capital != NONE_ID {
+        world.settlements[capital as usize].cell
+    } else {
+        0
+    };
     let start_center = if capital != NONE_ID {
-        cell_world_pos(&world, world.settlements[capital as usize].cell)
+        cell_world_pos(&world, capital_cell)
     } else {
         Vec2::ZERO
     };
-    let focus = world.focus_settlement;
 
     let mut app = App::new();
     app.add_plugins(
@@ -214,9 +219,9 @@ fn main() {
                 ..default()
             }),
             ..default()
-        })
-        .set(ClearColor(Color::srgb(0.05, 0.07, 0.10))),
+        }),
     )
+    .insert_resource(ClearColor(Color::srgb(0.05, 0.07, 0.10)))
     .insert_resource(Sim { world })
     .insert_resource(Cam {
         center: start_center,
@@ -258,7 +263,6 @@ fn main() {
             hud_system,
         ),
     );
-    let _ = focus;
     app.run();
 }
 
@@ -516,7 +520,7 @@ fn input_system(
     });
     let player_faction = sim.world.player_faction;
     let mut run = |kind: CommandKind, label: &str, sim: &mut Sim, view: &mut View| {
-        let cmd = Command {
+        let cmd = SimCommand {
             tick: sim.world.tick,
             seq: 0,
             faction: player_faction,
@@ -609,7 +613,7 @@ fn input_system(
 }
 
 fn run_command(sim: &mut Sim, view: &mut View, faction: u32, kind: CommandKind, label: &str) {
-    let cmd = Command {
+    let cmd = SimCommand {
         tick: sim.world.tick,
         seq: 0,
         faction,
