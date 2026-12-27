@@ -444,7 +444,7 @@ impl World {
             let traders = s.occ_counts[OCC_TRADER as usize] as i64;
 
             let farm_bld: i64 = if s.has(BLD_FARM) { 1500 } else { 1000 };
-            let annual_farm = farmers * 1200 * (400 + ctx.fertility as i64) / 1000 * farm_bld
+            let annual_farm = farmers * 950 * (400 + ctx.fertility as i64) / 1000 * farm_bld
                 / 1000 * work / 1000;
             let annual_fish = if ctx.coastal { fishers * 900 * work / 1000 } else { 0 };
             let hunter_base: i64 = match ctx.biome {
@@ -714,8 +714,8 @@ impl World {
                 let s = &self.settlements[sid as usize];
                 s.active
                     && year > s.plague_until
-                    && s.occ_counts.iter().sum::<u32>() > 120
-                    && roll_permille(self.seed, year as u64, sid as u64, CH_PLAGUE, 6)
+                    && s.occ_counts.iter().sum::<u32>() > 80
+                    && roll_permille(self.seed, year as u64, sid as u64, CH_PLAGUE, 12)
             })
             .collect();
         for sid in plague_starts {
@@ -1092,7 +1092,10 @@ impl World {
                 let jitter =
                     (hash_at(self.seed, year as u64, f1 as u64 * 31 + f2 as u64, CH_WAR) % 21) as i64
                         - 10;
-                let drift = (b * 3).min(24) - 4 + jitter;
+                // Contact breeds friction: each border pair cools relations,
+                // distant factions slowly warm up. (Previously inverted,
+                // which made wars unreachable.)
+                let drift = 6 - (b * 4).min(36) + jitter;
                 for (x, y) in [(f1, f2), (f2, f1)] {
                     let rel = &mut self.factions[x as usize].relations[y as usize];
                     *rel = (*rel + drift as i32).clamp(-1000, 1000);
@@ -1105,7 +1108,7 @@ impl World {
                     (p1 / p2).min(p2 / p1) > 0.35
                 };
                 let chance = (b * 70).min(600) as u32;
-                if !at_war && b >= 2 && rel < -650 && power_ok
+                if !at_war && b >= 2 && rel < -600 && power_ok
                     && roll_permille(self.seed, year as u64, f1 as u64 * 31 + f2 as u64, CH_WAR + 3, chance)
                 {
                     new_wars.push((f1, f2));
@@ -1994,15 +1997,15 @@ fn cell_shape_is_coast(world: &World, cell: u32) -> bool {
 /// Score = regional need weight × trait/skill affinity × hash jitter.
 fn assign_role(seed: u64, p: &Person, ctx: &RoleCtx, year_or_tick: u64) -> u8 {
     let mut weights: [(u8, i64); 10] = [
-        (OCC_FARMER, 400),
+        (OCC_FARMER, 330),
         (OCC_MINER, 0),
         (OCC_FISHER, 0),
         (OCC_HUNTER, 0),
-        (OCC_TRADER, 90),
-        (OCC_GUARD, 70),
-        (OCC_BUILDER, 80),
-        (OCC_CRAFTER, 90),
-        (OCC_SCHOLAR, 40),
+        (OCC_TRADER, 110),
+        (OCC_GUARD, 90),
+        (OCC_BUILDER, 100),
+        (OCC_CRAFTER, 120),
+        (OCC_SCHOLAR, 60),
         (OCC_LEADER, 0),
     ];
     let set_w = |ws: &mut [(u8, i64); 10], occ: u8, v: i64| {
@@ -2097,7 +2100,7 @@ fn assign_role(seed: u64, p: &Person, ctx: &RoleCtx, year_or_tick: u64) -> u8 {
             _ => {}
         }
         factor = factor.max(80);
-        let jitter = 250 + (hash_at(seed, p.id as u64, year_or_tick, CH_LIFE + occ as u64) % 1650) as i64;
+        let jitter = 60 + (hash_at(seed, p.id as u64, year_or_tick, CH_LIFE + occ as u64) % 2900) as i64;
         let score = base * factor * jitter / 1_000_000;
         if best.map_or(true, |(bs, _)| score > bs) {
             best = Some((score, occ));
