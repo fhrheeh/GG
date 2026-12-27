@@ -22,10 +22,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Bevy Linux dependencies
         run: |
-          sudo apt-get update
+          sudo apt-get update || sudo apt-get update
           sudo apt-get install -y \
             libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev \
-            libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
-            libwayland-cursor0 libwayland-egl1-mesa
+            libwayland-cursor0
       - name: Type-check the Bevy app
         run: cargo check -p gg-app

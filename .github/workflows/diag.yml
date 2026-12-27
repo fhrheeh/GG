@@ -1,0 +1,35 @@
+name: Diag (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Bevy Linux dependencies
+        run: |
+          sudo apt-get update || sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libwayland-cursor0
+      - name: Capture cargo output
+        run: |
+          cargo test -p gg-sim > /tmp/out.txt 2>&1; echo "core_exit=$?" >> /tmp/out.txt
+          cargo check -p gg-app > /tmp/out2.txt 2>&1; echo "app_exit=$?" >> /tmp/out2.txt
+          true
+      - name: Post result to an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '## gg-sim test (tail)'
+            tail -c 14000 /tmp/out.txt
+            echo
+            echo '## gg-app check (tail)'
+            tail -c 14000 /tmp/out2.txt
+          } > /tmp/body.md
+          gh issue create --title "CI diag" --body-file /tmp/body.md
