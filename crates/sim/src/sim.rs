@@ -687,7 +687,7 @@ impl World {
             }
             if let Some(cell) = self.find_expansion_cell(sid) {
                 let faction = self.settlements[sid as usize].faction;
-                self.found_settlement_at(cell, faction, sid, NONE_ID);
+                self.found_settlement_at(cell, faction, sid, NONE_ID, year);
             }
         }
 
@@ -826,7 +826,7 @@ impl World {
 
     fn yearly_migration(&mut self, year: i32, hungry_snap: &[bool]) {
         let n_s = self.settlements.len();
-        let attract: Vec<i32> = (0..n_s as u32).map(|sid| self.attractiveness(sid)).collect();
+        let attract: Vec<i32> = (0..n_s as u32).map(|sid| self.attractiveness(sid, year)).collect();
         let total_pop: u32 = self.settlements.iter().map(|s| s.occ_counts.iter().sum::<u32>()).sum();
         let max_moves = (total_pop / 20 + 10) as usize;
         let mut moves: Vec<(u32, u32)> = Vec::new();
@@ -964,7 +964,7 @@ impl World {
     }
 
     /// Settlement attractiveness for migration (higher = people move here).
-    pub fn attractiveness(&self, sid: u32) -> i32 {
+    pub fn attractiveness(&self, sid: u32, year: i32) -> i32 {
         let s = &self.settlements[sid as usize];
         if !s.active {
             return -5000;
@@ -979,7 +979,7 @@ impl World {
         if s.has(BLD_MARKET) {
             score += 30;
         }
-        if self.year() <= s.plague_until {
+        if year <= s.plague_until {
             score -= 120;
         }
         if !self.factions[s.faction as usize].wars.is_empty() {
@@ -1408,6 +1408,7 @@ impl World {
         faction: u32,
         parent_sid: u32,
         command_record: u32,
+        year: i32,
     ) -> Option<u32> {
         if self.cells[cell as usize].settlement != NONE_ID {
             return None;
@@ -1437,7 +1438,7 @@ impl World {
             food: food_share.max(0),
             goods: goods_share.max(0),
             morale: 540,
-            founded_year: self.year(),
+            founded_year: year,
             active: true,
             buildings,
             policy: self.settlements[parent_sid as usize].policy,
@@ -1461,7 +1462,6 @@ impl World {
         self.recompute_capacity(sid);
 
         // Pick the founder group: young, willing adults first.
-        let year = self.year();
         let parent_pop = self.population_of(parent_sid);
         let want = ((parent_pop / 4).clamp(12, 120)) as usize;
         let mut candidates: Vec<(i64, u32)> = Vec::new(); // (score, person id)
@@ -1828,7 +1828,7 @@ impl World {
                     0,
                     NONE_ID,
                 );
-                match self.found_settlement_at(*cell, faction, parent_sid, rec) {
+                match self.found_settlement_at(*cell, faction, parent_sid, rec, self.year()) {
                     Some(_) => {
                         if player_is_actor {
                             self.player_xp += 30;

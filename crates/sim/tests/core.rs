@@ -219,15 +219,20 @@ fn diag_dynamics() {
         let cap_sum: u32 = w.settlements.iter().filter(|s| s.active).map(|s| s.capacity).sum();
         let towns_full = w.settlements.iter().filter(|s| s.active && w.population_of(s.id) >= s.capacity).count();
         let farmers: u32 = w.settlements.iter().map(|s| s.occ_counts[OCC_FARMER as usize]).sum();
+        let wars: usize = w.factions.iter().map(|f| f.wars.len()).sum::<usize>() / 2;
+        let plague_towns = w.settlements.iter().filter(|s| s.active && y - 1 <= s.plague_until).count();
+        let abandoned = w.settlements.iter().filter(|s| !s.active).count();
+        let (m_sum, m_n) = w.settlements.iter().filter(|s| s.active).fold((0i64, 0i64), |(a, b), s| (a + s.morale as i64, b + 1));
+        let avg_morale = if m_n > 0 { m_sum / m_n } else { -1 };
         println!(
-            "DIAG y={} pop={} towns={} cap_sum={} towns_full={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
-            y, pop, towns, cap_sum, towns_full, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
+            "DIAG y={} pop={} towns={} aband={} wars={} plague={} morale={} cap_sum={} towns_full={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
+            y, pop, towns, abandoned, wars, plague_towns, avg_morale, cap_sum, towns_full, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
         );
     };
     report(&w, 0);
-    for y in 1..=30 {
+    for y in 1..=200 {
         w.fast_forward_years(1);
-        if [1,2,3,4,5,7,10,15,20,25,30].contains(&y) { report(&w, y); }
+        if y % 10 == 0 || [1,2,3,4,5,7,15,25].contains(&y) { report(&w, y); }
     }
     // save/load divergence per year
     let mut a = small_world(1234);
@@ -235,7 +240,7 @@ fn diag_dynamics() {
     let bytes = a.save_bytes();
     let mut b = World::load_bytes(&bytes).expect("load");
     println!("DIAG load-hash equal={}", a.world_hash() == b.world_hash());
-    for yy in 31..=45 {
+    for yy in 31..=50 {
         a.fast_forward_years(1);
         b.fast_forward_years(1);
         println!("DIAG y={} straight={} loaded={} equal={} popA={} popB={} chronA={} chronB={}",
