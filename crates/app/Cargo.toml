@@ -1,0 +1,14 @@
+[package]
+name = "gg-app"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Bevy presentation layer for GG. All simulation lives in gg-sim; this crate only renders and sends commands."
+
+[[bin]]
+name = "gg"
+path = "src/main.rs"
+
+[dependencies]
+gg-sim = { path = "../sim" }
+bevy = { version = "0.16", features = ["default_font"] }
