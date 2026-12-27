@@ -1113,5 +1113,3 @@ fn format_record(w: &World, r: &ChronicleRecord) -> String {
     }
 }
 
-#[allow(dead_code)]
-fn _unused(_: &HashMap<u32, u32>) {}

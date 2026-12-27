@@ -214,12 +214,14 @@ fn diag_dynamics() {
             fd_n += 1;
             if s.months_hungry > 0 { hungry_towns += 1; }
         }
-        let deaths = w.persons.iter().filter(|p| p.death_year == y).count();
-        let births = w.persons.iter().filter(|p| p.birth_year == y).count();
+        let deaths = w.persons.iter().filter(|p| p.death_year == y - 1).count();
+        let births = w.persons.iter().filter(|p| p.birth_year == y - 1).count();
+        let cap_sum: u32 = w.settlements.iter().filter(|s| s.active).map(|s| s.capacity).sum();
+        let towns_full = w.settlements.iter().filter(|s| s.active && w.population_of(s.id) >= s.capacity).count();
         let farmers: u32 = w.settlements.iter().map(|s| s.occ_counts[OCC_FARMER as usize]).sum();
         println!(
-            "DIAG y={} pop={} towns={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
-            y, pop, towns, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
+            "DIAG y={} pop={} towns={} cap_sum={} towns_full={} avg_food_days={} hungry_towns={} farmers={} deaths={} births={} chron={}",
+            y, pop, towns, cap_sum, towns_full, if fd_n>0 {fd_sum/fd_n} else {-1}, hungry_towns, farmers, deaths, births, w.chronicle.len()
         );
     };
     report(&w, 0);
