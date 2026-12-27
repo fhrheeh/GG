@@ -444,7 +444,7 @@ impl World {
             let traders = s.occ_counts[OCC_TRADER as usize] as i64;
 
             let farm_bld: i64 = if s.has(BLD_FARM) { 1500 } else { 1000 };
-            let annual_farm = farmers * 1350 * (400 + ctx.fertility as i64) / 1000 * farm_bld
+            let annual_farm = farmers * 1200 * (400 + ctx.fertility as i64) / 1000 * farm_bld
                 / 1000 * work / 1000;
             let annual_fish = if ctx.coastal { fishers * 900 * work / 1000 } else { 0 };
             let hunter_base: i64 = match ctx.biome {
@@ -554,13 +554,13 @@ impl World {
             }
             let age = p.age_at(year);
             let mut mort: i64 = match age {
-                i32::MIN..=5 => 8,
+                i32::MIN..=5 => 6,
                 6..=15 => 2,
                 16..=45 => 3,
-                46..=60 => 8,
-                61..=75 => 25,
-                76..=90 => 70,
-                _ => 150,
+                46..=60 => 6,
+                61..=75 => 18,
+                76..=90 => 45,
+                _ => 110,
             };
             if has_trait(p.traits, TRAIT_SICKLY) {
                 mort *= 2;
@@ -630,11 +630,18 @@ impl World {
                 if pop == 0 {
                     return None;
                 }
-                let mut rate: i64 = 9 + (s.morale.max(0) / 120) as i64; // 9..17 per mille
+                let mut rate: i64 = 14 + (s.morale.max(0) / 110) as i64; // 14..23 per mille
                 if hungry_snap[sid as usize] {
                     rate = rate * 2 / 5;
                 }
-                let mut births = (pop as i64 * rate / 1000).max(0);
+                // Stochastic rounding: per-town integer flooring would
+                // otherwise eat ~40% of all births in small towns.
+                let raw = pop as i64 * rate;
+                let mut births = raw / 1000;
+                if (hash_at(self.seed, year as u64, sid as u64, CH_LIFE + 55) % 1000) < (raw % 1000) as u64 {
+                    births += 1;
+                }
+                births = births.max(0);
                 let headroom = s.capacity.saturating_sub(pop) as i64;
                 births = births.min(headroom.max(0)).min(400);
                 if births > 0 {
@@ -1987,15 +1994,15 @@ fn cell_shape_is_coast(world: &World, cell: u32) -> bool {
 /// Score = regional need weight × trait/skill affinity × hash jitter.
 fn assign_role(seed: u64, p: &Person, ctx: &RoleCtx, year_or_tick: u64) -> u8 {
     let mut weights: [(u8, i64); 10] = [
-        (OCC_FARMER, 450),
+        (OCC_FARMER, 400),
         (OCC_MINER, 0),
         (OCC_FISHER, 0),
         (OCC_HUNTER, 0),
-        (OCC_TRADER, 60),
-        (OCC_GUARD, 50),
-        (OCC_BUILDER, 60),
-        (OCC_CRAFTER, 70),
-        (OCC_SCHOLAR, 30),
+        (OCC_TRADER, 90),
+        (OCC_GUARD, 70),
+        (OCC_BUILDER, 80),
+        (OCC_CRAFTER, 90),
+        (OCC_SCHOLAR, 40),
         (OCC_LEADER, 0),
     ];
     let set_w = |ws: &mut [(u8, i64); 10], occ: u8, v: i64| {
@@ -2090,7 +2097,7 @@ fn assign_role(seed: u64, p: &Person, ctx: &RoleCtx, year_or_tick: u64) -> u8 {
             _ => {}
         }
         factor = factor.max(80);
-        let jitter = 800 + (hash_at(seed, p.id as u64, year_or_tick, CH_LIFE + occ as u64) % 400) as i64;
+        let jitter = 250 + (hash_at(seed, p.id as u64, year_or_tick, CH_LIFE + occ as u64) % 1650) as i64;
         let score = base * factor * jitter / 1_000_000;
         if best.map_or(true, |(bs, _)| score > bs) {
             best = Some((score, occ));
