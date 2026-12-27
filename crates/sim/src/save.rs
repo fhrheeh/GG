@@ -22,7 +22,6 @@
 //! covered by a unit test (save → load → identical hash).
 
 use crate::model::*;
-use crate::sim::World;
 
 pub const SAVE_MAGIC: &[u8; 4] = b"GGW1";
 pub const SCHEMA_VERSION: u32 = 1;

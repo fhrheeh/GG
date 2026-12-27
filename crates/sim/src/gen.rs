@@ -22,12 +22,12 @@ use crate::calendar::*;
 use crate::model::*;
 use crate::names;
 use crate::rng::{hash_at, splitmix64, Rng};
-use crate::sim::World;
 
 const CH_ELEV: u64 = 100;
 const CH_MOIST: u64 = 101;
 const CH_TEMP: u64 = 102;
 const CH_LATTICE: u64 = 103;
+pub(crate) const CH_FERT: u64 = 104;
 
 // ---------------------------------------------------------------------------
 // Integer value noise (deterministic on every platform; no floats).
@@ -171,7 +171,7 @@ pub fn generate(seed: u64, width: u32, height: u32, settlement_target: usize) ->
             let lat_temp = -2200 + (y * 5500 / (h - 1)) as i32; // north -22C .. south +33C
             let lapse = if elev > 0 { (elev as i32) * 62 / 100 } else { 0 };
             let noise = fbm(seed ^ 0x7E57_u64, x, y, base_scale, CH_TEMP) - 512;
-            let base_temp = lat_temp - lapse + noise * 18 / 50;
+            let base_temp = lat_temp - lapse + (noise * 18 / 50) as i32;
 
             let biome = classify_biome(base_temp, moisture, elev, coastal[idx]);
             let jitter = 700 + (hash_at(seed, idx as u64, 0, CH_FERT) % 300) as u32;

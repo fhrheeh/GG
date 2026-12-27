@@ -84,7 +84,7 @@ impl World {
     }
 
     pub fn alive_count(&self) -> u32 {
-        self.persons.iter().filter(|p| p.alive).sum::<usize>() as u32
+        self.persons.iter().filter(|p| p.alive).count() as u32
     }
 
     pub fn year(&self) -> i32 {
@@ -121,7 +121,7 @@ impl World {
     pub fn settlement_basket(&self, sid: u32) -> Vec<u8> {
         let s = &self.settlements[sid as usize];
         let mut out: Vec<u8> = Vec::new();
-        let mut push_biome = |biome: u8, out: &mut Vec<u8>| {
+        let push_biome = |biome: u8, out: &mut Vec<u8>| {
             for &f in biome_foods(biome) {
                 if !out.contains(&f) {
                     out.push(f);
